@@ -76,11 +76,11 @@ function send(res, status, body, headers = {}) {
 const json = (res, status, obj) =>
     send(res, status, JSON.stringify(obj), { 'Content-Type': 'application/json' });
 
-function sessionId(src, video) {
-    return createHash('sha1').update(`${video}|${src}`).digest('hex').slice(0, 16);
+function sessionId(src, video, adMs = 0) {
+    return createHash('sha1').update(`${video}|${adMs}|${src}`).digest('hex').slice(0, 16);
 }
 
-function startSession(id, src, video) {
+function startSession(id, src, video, adMs = 0) {
     const dir = join(WORK_DIR, id);
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
@@ -109,6 +109,8 @@ function startSession(id, src, video) {
                   '-pix_fmt', 'yuv420p', '-g', '50', '-sc_threshold', '0',
               ]
             : ['-c:v', 'copy']),
+        // Audio desfasado (#EXTVLCOPT:audio-desync): se atrasa el audio adMs milisegundos
+        ...(adMs > 0 ? ['-af', `adelay=${adMs}:all=1`] : []),
         '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
         '-f', 'hls',
         '-hls_time', '2',
@@ -190,6 +192,7 @@ async function waitReady(res, id, s) {
 async function handleHls(req, res, url) {
     const src = url.searchParams.get('src');
     let video = url.searchParams.get('video') === 'h264' ? 'h264' : 'copy';
+    const adMs = Math.min(10000, Math.max(0, Math.round(Number(url.searchParams.get('ad')) || 0)));
     if (!src || !/^https?:\/\//i.test(src)) return json(res, 400, { error: 'src inválido' });
     if (!FFMPEG) return json(res, 503, { error: 'ffmpeg no está instalado' });
     // "copy" solo sirve si el navegador decodifica ese video. Con MPEG-2/HEVC
@@ -197,13 +200,13 @@ async function handleHls(req, res, url) {
     // se convierte a H.264 aunque la web haya pedido copiarlo.
     if (video === 'copy' && NON_BROWSER_VIDEO.has(await probeVideoCodec(src))) video = 'h264';
 
-    const id = sessionId(src, video);
+    const id = sessionId(src, video, adMs);
     let s = sessions.get(id);
     if (s && s.dead) {
         stopSession(id);
         s = null;
     }
-    if (!s) s = startSession(id, src, video);
+    if (!s) s = startSession(id, src, video, adMs);
     s.lastAccess = Date.now();
 
     const ready = await waitReady(res, id, s);

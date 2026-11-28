@@ -49,7 +49,7 @@ export default function Player({
     const isStream = source && engine && engine !== 'web';
     const url = isStream
         ? engine === 'relay'
-            ? relayHlsUrl(source.url, relayVideo)
+            ? relayHlsUrl(source.url, relayVideo, source.audioDelayMs)
             : source.url
         : null;
 

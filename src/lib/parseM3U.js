@@ -28,6 +28,12 @@ const slug = (s) =>
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
 
+function audioDelayMs(opts) {
+    const o = opts.find((x) => /^audio-desync=/i.test(x));
+    const us = o ? Number(o.split('=')[1]) : 0;
+    return Number.isFinite(us) && us > 0 ? Math.round(us / 1000) : 0;
+}
+
 export default function parseM3U(data) {
     const lines = data.split('\n');
     const channels = [];
@@ -90,6 +96,9 @@ export default function parseM3U(data) {
                         ? 'web'
                         : 'stream',
                 vlcOpts: currentVlcOpts.length ? currentVlcOpts : null,
+                // #EXTVLCOPT:audio-desync=707000 (µs, como en la app) → retraso del audio en ms,
+                // que solo puede aplicar la retransmisión (ffmpeg)
+                audioDelayMs: audioDelayMs(currentVlcOpts),
             });
 
             entry = null;

@@ -1780,7 +1780,11 @@ p {
     padding: 0 10px;
 }
 .plate-sm .plate {
-    height: 30px;
+    height: auto;
+    min-height: 40px;
+}
+.plate-sm .plate-body {
+    padding: 5px 11px 5px 9px;
 }
 .plate-sm .plate-num {
     min-width: 28px;

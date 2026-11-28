@@ -44,8 +44,9 @@ export function relayPageUrl(src, muted, volume) {
 }
 
 /** URL HLS retransmitida (audio a AAC; video a H.264 si hace falta). */
-export function relayHlsUrl(src, video = 'copy') {
-    return `${RELAY_URL}/hls?src=${encodeURIComponent(src)}&video=${video}`;
+export function relayHlsUrl(src, video = 'copy', audioDelayMs = 0) {
+    const ad = audioDelayMs > 0 ? `&ad=${Math.round(audioDelayMs)}` : '';
+    return `${RELAY_URL}/hls?src=${encodeURIComponent(src)}&video=${video}${ad}`;
 }
 
 /**

@@ -696,16 +696,12 @@ export default function App() {
                             <span className="now-num">{currentIndex + 1}</span>
                             <div className="now-body">
                                 <h1 className="now-title">{current.name}</h1>
-                                <p className={`now-status${live ? ' live' : ''}`}>
-                                    <span
-                                        className={`dot${live ? ' live' : displayStatus === 'failed' ? ' bad' : ''}`}
-                                    />
-                                    {live
-                                        ? 'En vivo'
-                                        : displayStatus === 'failed'
-                                          ? 'Sin señal, seguimos intentando'
-                                          : 'Conectando…'}
-                                </p>
+                                {!live && (
+                                    <p className="now-status">
+                                        <span className={`dot${displayStatus === 'failed' ? ' bad' : ''}`} />
+                                        {displayStatus === 'failed' ? 'Sin señal, seguimos intentando' : 'Conectando…'}
+                                    </p>
+                                )}
                             </div>
                             <button
                                 type="button"

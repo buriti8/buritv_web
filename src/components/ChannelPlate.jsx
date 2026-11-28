@@ -2,10 +2,10 @@ import { useState } from 'react';
 
 /**
  * Placa del canal al estilo del marcador de una transmisión deportiva:
- * número · logo · nombre (+ subtítulo) · "En vivo", en una sola pieza.
+ * número · logo · nombre (+ subtítulo), en una sola pieza.
  *  size: 'tv' | 'osd' (cambio de canal, grande) | 'sm' (sobre el video en celular)
  */
-export default function ChannelPlate({ number, channel, sub, live, warn, size = 'tv' }) {
+export default function ChannelPlate({ number, channel, sub, warn, size = 'tv' }) {
     const [logoError, setLogoError] = useState(false);
     return (
         <div className={`plate-row plate-${size}`} aria-hidden="true">
@@ -23,12 +23,6 @@ export default function ChannelPlate({ number, channel, sub, live, warn, size = 
                     </div>
                 )}
             </div>
-            {live && (
-                <div className="plate-live">
-                    <span className="dot" />
-                    En vivo
-                </div>
-            )}
         </div>
     );
 }

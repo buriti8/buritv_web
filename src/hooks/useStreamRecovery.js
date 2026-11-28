@@ -69,6 +69,8 @@ export default function useStreamRecovery({
     let engine = null;
     if (source) {
         if (source.type === 'web') engine = 'web';
+        // Audio desfasado: solo la retransmisión (ffmpeg) puede corregirlo
+        else if (source.audioDelayMs && relayAvailable()) engine = 'relay';
         else if (mixed && relayAvailable()) engine = 'relay';
         else if (engineOverride?.url === source.url) engine = engineOverride.engine;
         else if (probed?.needsRelay && relayAvailable()) engine = 'relay';

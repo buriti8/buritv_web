@@ -16,5 +16,29 @@
     "rcn": ["movistar:LCH2738", "claro:400", "xmltv:CO1:RCN.co"],
     "tyc-sports": ["xmltv:AR1:Canal.TyC.Sports.ar"],
     "adult-swin": ["movistar:LCH2639", "claro:681", "xmltv:CO1:AdultSwim.co"],
-    "tnt-sports": ["tapkit:TNTSPO_AR"]
+    "tnt-sports": ["tapkit:TNTSPO_AR"],
+
+    "cinecanal": ["claro:406", "claro:407", "xmltv:CO1:Cinecanal.co"],
+    "universal": ["claro:599", "claro:598", "xmltv:CO1:Universal.TV.co"],
+    "studio-universal": ["claro:966", "claro:577", "xmltv:CO1:Studio.Universal.co"],
+    "tnt": ["claro:590", "claro:589", "xmltv:CO1:TNT.co"],
+    "space": ["claro:575", "claro:574", "xmltv:CO1:Space.co"],
+    "cinemax": ["claro:1185", "claro:839", "xmltv:CO1:Cinemax.co"],
+    "amc": ["claro:533", "claro:532", "xmltv:CO1:AMC.co"],
+    "golden": ["claro:513", "xmltv:CO1:GOLDEN.HD.co"],
+    "golden-edge": ["xmltv:MX1:Canal.Golden.Edge.mx"],
+    "warner": ["claro:609", "claro:608", "xmltv:CO1:Warner.Channel.co"],
+    "sony-channel": ["claro:572", "claro:571", "xmltv:CO1:Sony.co"],
+    "star-channel": ["claro:503", "claro:505", "xmltv:CO1:STAR.CHANNEL.co"],
+    "fx": ["claro:856", "claro:509", "xmltv:CO1:FX.co"],
+    "hbo": ["xmltv:CO1:HBO.co"],
+    "hbo-2": ["xmltv:CO1:HBO.2.co"],
+    "hbo-family": ["xmltv:CO1:HBO.Family.co"],
+    "hbo-plus": ["xmltv:MX1:Canal.HBO.Plus.mx"],
+    "hbo-pop": ["xmltv:CO1:HBO.POP.co"],
+    "hbo-xtreme": ["xmltv:CO1:HBO.XTREME.co"],
+
+    "disney-channel": ["claro:855", "claro:430", "xmltv:CO1:Disney.Channel.co"],
+    "nickelodeon": ["xmltv:CO1:Nick.co"],
+    "cartoon-network": ["claro:995", "claro:404", "xmltv:CO1:Cartoon.Network.co"]
 }
