@@ -28,6 +28,8 @@ import { request, requestJson } from './http.js';
 const LIVE_TTL_MS = 10 * 60 * 1000;
 const XMLTV_TTL_MS = 6 * 60 * 60 * 1000;
 const RETRY_MS = 5 * 60 * 1000;
+// Un XMLTV que llega sin programas de algún canal se vuelve a pedir pasado esto
+const XMLTV_RETRY_MS = 60 * 60 * 1000;
 const CLARO_TIMEOUT_MS = 5000;
 const KEEP_BEFORE_MS = 3 * 60 * 60 * 1000;
 const KEEP_AFTER_MS = 30 * 60 * 60 * 1000;
@@ -254,9 +256,24 @@ async function ensure(entries) {
     for (const file of new Set(entries.filter((e) => e.type === 'xmltv').map((e) => e.file))) {
         const key = `xmltv:${file}`;
         if (fresh(key, XMLTV_TTL_MS)) continue;
+        const wanted = new Set(entries.filter((e) => e.type === 'xmltv' && e.file === file).map((e) => e.id));
         jobs.push(
             fetchXmltv(file)
-                .then((data) => cache.set(key, { at: Date.now(), data }))
+                .then((next) => {
+                    // El archivo a veces llega sin programación de un canal (DSports: solo trae
+                    // la lista de canales). Ese vacío no borra lo bueno que ya se tenía y se
+                    // reintenta antes que a las 6 h.
+                    const now = Date.now();
+                    const prev = cache.get(key)?.data;
+                    const data = { ...next };
+                    let missing = false;
+                    for (const id of wanted) {
+                        if (next[id]?.some((p) => p.stop > now)) continue;
+                        missing = true;
+                        if (prev?.[id]?.some((p) => p.stop > now)) data[id] = prev[id];
+                    }
+                    cache.set(key, { at: missing ? now - XMLTV_TTL_MS + XMLTV_RETRY_MS : now, data });
+                })
                 .catch((e) => {
                     console.log(`[epg] xmltv ${file}: ${e.message}`);
                     failed(key, XMLTV_TTL_MS);
