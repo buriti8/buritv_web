@@ -5,7 +5,7 @@
  *   - movistar: guía de Movistar TV Colombia (API JSON, todos los canales en
  *     una sola petición).
  *   - claro: guía de Claro Colombia (devportal.siba.com.co, una petición por
- *     canal). Trae Caracol, que Movistar no tiene.
+ *     canal). Servidor poco estable: a veces ni conecta.
  *   - tapkit: guía de Warner (TNT Sports), una petición por señal.
  *   - xmltv: archivos diarios de epgshare01.online, para lo que no está en
  *     ninguna de las anteriores (DSports, TyC).
@@ -28,6 +28,7 @@ import { request, requestJson } from './http.js';
 const LIVE_TTL_MS = 10 * 60 * 1000;
 const XMLTV_TTL_MS = 6 * 60 * 60 * 1000;
 const RETRY_MS = 5 * 60 * 1000;
+const CLARO_TIMEOUT_MS = 5000;
 const KEEP_BEFORE_MS = 3 * 60 * 60 * 1000;
 const KEEP_AFTER_MS = 30 * 60 * 60 * 1000;
 const MAP_FILE = fileURLToPath(new URL('./epg-map.json', import.meta.url));
@@ -82,7 +83,7 @@ function tidy(list, { from, to }) {
 async function fetchMovistar(pids) {
     const win = windowNow();
     const params = new URLSearchParams({
-        ca_deviceTypes: 'null|401',
+        // Sin ca_deviceTypes: con ese filtro Movistar no devuelve Caracol (LCH2713)
         ca_channelmaps: '166|null',
         fields: 'Title,LiveChannelPid,Start,End',
         orderBy: 'START_TIME:a',
@@ -119,6 +120,8 @@ async function fetchClaro(id) {
     });
     const data = await requestJson(CLARO_URL, {
         method: 'POST',
+        // Servidor inestable: si no conecta, que no frene a las demás fuentes
+        timeout: CLARO_TIMEOUT_MS,
         headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
         body,
     });
