@@ -9,3 +9,8 @@ services:
       # Para Chromecast: IP de tu PC en la red local (opcional)
       RELAY_PUBLIC_HOST: 192.168.1.3
       TZ: America/Bogota
+      # Agenda (FotMob): puente en Render que esquiva su protección anti-bot
+      # (ver ../buritv-fotmob-bridge). Sin esto, /now-playing queda vacío.
+      FOTMOB_BRIDGE_URL: https://buritv-fotmob-bridge.onrender.com/api/data
+      # Valor real en .env (no se versiona) — ver .env.example
+      FOTMOB_BRIDGE_KEY: ${FOTMOB_BRIDGE_KEY}

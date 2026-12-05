@@ -10,6 +10,10 @@
  *    en channel-map.json (tvg-id → nombres en FotMob).
  *  - Todo es bajo demanda: si nadie abre la web, no se consulta nada.
  *    Si FotMob falla, se responde con lo último que se tenga (o vacío).
+ *  - FotMob exige un header anti-bot que solo calcula su propio JS al cargar
+ *    una página real, así que en vez de pegarle directo se pasa por
+ *    buritv-fotmob-bridge (Puppeteer + Render), que ya devuelve el mismo
+ *    JSON con la misma forma de URL. Ver FOTMOB_BRIDGE_URL más abajo.
  */
 import https from 'node:https';
 import { readFileSync, statSync } from 'node:fs';
@@ -17,7 +21,10 @@ import { fileURLToPath } from 'node:url';
 
 const COUNTRY = process.env.TVGUIDE_COUNTRY || 'co';
 const TIMEZONE = process.env.TZ || 'America/Bogota';
-const BASE = 'https://www.fotmob.com/api/data';
+const BASE = process.env.FOTMOB_BRIDGE_URL || 'https://www.fotmob.com/api/data';
+const BRIDGE_KEY = process.env.FOTMOB_BRIDGE_KEY || '';
+// El puente puede estar dormido (Render free) y tardar en levantar
+const FETCH_TIMEOUT_MS = 45000;
 const GUIDE_TTL_MS = 30 * 60 * 1000;
 const STATUS_TTL_MS = 60 * 1000;
 // Se muestra "Empieza HH:MM" desde este tiempo antes del inicio
@@ -66,7 +73,14 @@ function getJson(url) {
     return new Promise((resolve, reject) => {
         const r = https.get(
             url,
-            { timeout: 15000, headers: { 'User-Agent': 'Mozilla/5.0 (BuriTV)', Accept: 'application/json' } },
+            {
+                timeout: FETCH_TIMEOUT_MS,
+                headers: {
+                    'User-Agent': 'Mozilla/5.0 (BuriTV)',
+                    Accept: 'application/json',
+                    ...(BRIDGE_KEY ? { 'X-Bridge-Key': BRIDGE_KEY } : {}),
+                },
+            },
             (up) => {
                 const chunks = [];
                 up.on('data', (c) => chunks.push(c));
