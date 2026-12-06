@@ -3,17 +3,17 @@
  *
  *  - Guía (tvguide?country=co): qué canales pasan cada partido. FotMob la
  *    cachea 1 h, así que se pide cada GUIDE_TTL_MS.
- *  - Estado (matches?date=…): en vivo / minuto / marcador / terminado, con
- *    caché de 10 s en FotMob. Se pide cada STATUS_TTL_MS y solo si hay algún
- *    partido de nuestros canales dentro de la ventana activa.
+ *  - Estado (matches?ids=…): en vivo / minuto / marcador / terminado de los
+ *    partidos de nuestros canales dentro de la ventana activa. Se pide cada
+ *    STATUS_TTL_MS y solo si hay alguno.
  *  - Se cruzan por id de partido. La tabla de equivalencias de canales está
  *    en channel-map.json (tvg-id → nombres en FotMob).
  *  - Todo es bajo demanda: si nadie abre la web, no se consulta nada.
  *    Si FotMob falla, se responde con lo último que se tenga (o vacío).
- *  - FotMob exige un header anti-bot que solo calcula su propio JS al cargar
- *    una página real, así que en vez de pegarle directo se pasa por
- *    buritv-fotmob-bridge (Puppeteer + Render), que ya devuelve el mismo
- *    JSON con la misma forma de URL. Ver FOTMOB_BRIDGE_URL más abajo.
+ *  - La API de FotMob exige un header anti-bot que solo calcula su propio JS,
+ *    así que en vez de pegarle directo se pasa por buritv-fotmob-bridge
+ *    (Render), que saca los datos del HTML de sus páginas y los devuelve con
+ *    la misma forma. Ver FOTMOB_BRIDGE_URL más abajo.
  */
 import https from 'node:https';
 import { readFileSync, statSync } from 'node:fs';
@@ -100,14 +100,6 @@ function getJson(url) {
     });
 }
 
-// Fecha YYYYMMDD de un instante en una zona horaria
-const dateKey = (ms, timeZone) => {
-    const p = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
-        .formatToParts(new Date(ms))
-        .reduce((o, x) => ((o[x.type] = x.value), o), {});
-    return `${p.year}${p.month}${p.day}`;
-};
-
 const state = {
     guide: [], // [{ id, start, home, away, league, channelIds }]
     guideAt: 0,
@@ -169,37 +161,24 @@ const activeCandidates = (now) =>
     state.guide.filter((m) => now >= m.start - SOON_MS && now <= m.start + WINDOW_AFTER_MS);
 
 async function refreshStatus(candidates) {
-    const wanted = new Set(candidates.map((m) => m.id));
-    const dates = new Set();
-    for (const m of candidates) {
-        dates.add(dateKey(m.start, TIMEZONE));
-        dates.add(dateKey(m.start, 'UTC'));
-    }
+    // El puente lee la página de cada partido (sin Chromium), así que se le
+    // piden solo los que interesan, no el día entero
+    const ids = [...new Set(candidates.map((m) => m.id))];
+    const data = await getJson(`${BASE}/matches?ids=${ids.join(',')}`);
     const status = new Map();
-    let ok = false;
-    for (const d of dates) {
-        try {
-            const data = await getJson(`${BASE}/matches?date=${d}&timezone=${encodeURIComponent(TIMEZONE)}`);
-            ok = true;
-            for (const L of data?.leagues || []) {
-                for (const m of L.matches || []) {
-                    if (!wanted.has(m.id) || status.has(m.id)) continue;
-                    const s = m.status || {};
-                    status.set(m.id, {
-                        started: !!s.started,
-                        finished: !!s.finished,
-                        cancelled: !!s.cancelled,
-                        ongoing: !!s.ongoing,
-                        score: s.scoreStr || (s.started ? `${m.home?.score ?? 0} - ${m.away?.score ?? 0}` : null),
-                        minute: clean(s.liveTime?.short),
-                    });
-                }
-            }
-        } catch (e) {
-            console.log(`[now-playing] estado ${d}: ${e.message}`);
+    for (const L of data?.leagues || []) {
+        for (const m of L.matches || []) {
+            const s = m.status || {};
+            status.set(m.id, {
+                started: !!s.started,
+                finished: !!s.finished,
+                cancelled: !!s.cancelled,
+                ongoing: !!s.ongoing,
+                score: s.scoreStr || (s.started ? `${m.home?.score ?? 0} - ${m.away?.score ?? 0}` : null),
+                minute: clean(s.liveTime?.short),
+            });
         }
     }
-    if (!ok) throw new Error('sin estado');
     state.status = status;
     state.statusAt = Date.now();
 }
