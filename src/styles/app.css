@@ -1186,6 +1186,7 @@ p {
 }
 /* Los recuadros mantienen 16:9 y el conjunto queda centrado en el área */
 .multi-grid {
+    position: relative;
     flex: 1;
     min-height: 0;
     container-type: size;
@@ -1403,6 +1404,8 @@ p {
     inset: 0;
     z-index: 8;
     display: grid;
+    grid-template-rows: 100%;
+    grid-template-columns: 100%;
     place-items: center;
     background: rgba(0, 0, 0, 0.6);
 }

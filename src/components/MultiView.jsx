@@ -317,6 +317,20 @@ export default function MultiView({
                         </button>
                     )}
                 </div>
+                {adding && (
+                    <div className="picker-scrim">
+                        <ChannelPicker
+                            channels={channels}
+                            activeIds={activeIds}
+                            title="Agregar a la vista"
+                            onClose={() => setAdding(false)}
+                            onPick={(ch) => {
+                                setAdding(false);
+                                onAdd(ch);
+                            }}
+                        />
+                    </div>
+                )}
             </div>
             <div className="multi-actions">
                 <span className="multi-count">
@@ -335,20 +349,6 @@ export default function MultiView({
                     <Icon name="close" size={16} /> Salir de varios canales
                 </button>
             </div>
-            {adding && (
-                <div className="picker-scrim">
-                    <ChannelPicker
-                        channels={channels}
-                        activeIds={activeIds}
-                        title="Agregar a la vista"
-                        onClose={() => setAdding(false)}
-                        onPick={(ch) => {
-                            setAdding(false);
-                            onAdd(ch);
-                        }}
-                    />
-                </div>
-            )}
         </div>
     );
 }
