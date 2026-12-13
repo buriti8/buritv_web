@@ -24,6 +24,9 @@
  *   GET /epg                          → { updatedAt, channels: { <tvg-id>: [programas] } } (Movistar, Claro, Warner, epgshare01)
  *   GET /streams                      → { updatedAt, channels, sources } streamers en vivo y su título (Twitch, Kick, YouTube)
  *   GET /twitch/<canal>.m3u8          → la señal HLS del canal de Twitch (404 si no está en vivo)
+ *   GET /youtube.m3u8?src=<url>       → la señal HLS de YouTube en vivo, a la máxima calidad
+ *                                       (404 si no está en vivo, 502 si YouTube no la da); ver youtube.js
+ *   GET /yt/p/…  /yt/s/…              → sus listas y segmentos (pasan por aquí: van atados a nuestra IP)
  *   GET /*                            → la web (carpeta dist), si existe
  *
  * Uso: docker compose up -d   (o npm run relay, con ffmpeg instalado)
@@ -40,6 +43,7 @@ import { getNowPlaying } from './nowPlaying.js';
 import { ensureFeed, handleFeed, stopFeed, stopIdleFeeds } from './prefetch.js';
 import { getEpg, warmEpg } from './epg.js';
 import { getStreams, getTwitchPlaylist } from './streams.js';
+import { getYouTubeMaster, getYouTubePlaylist, pipeYouTubeSegment } from './youtube.js';
 
 const PORT = Number(process.env.RELAY_PORT || 8090);
 // Sin pedidos durante este tiempo, el proceso de ffmpeg se detiene
@@ -362,6 +366,19 @@ async function handleTwitch(req, res, login) {
     const text = await getTwitchPlaylist(login);
     if (!text) return send(res, 404, 'no está en vivo');
     send(res, 200, text, { 'Content-Type': 'application/vnd.apple.mpegurl', 'Cache-Control': 'no-store' });
+}
+
+const HLS_HEADERS = { 'Content-Type': 'application/vnd.apple.mpegurl', 'Cache-Control': 'no-store' };
+
+/** YouTube en vivo en HLS (máxima calidad): ver youtube.js. */
+function handleYouTube(req, res, url) {
+    const src = url.searchParams.get('src') || '';
+    return getYouTubeMaster(src)
+        .then((text) => (text ? send(res, 200, text, HLS_HEADERS) : send(res, 404, 'no está en vivo')))
+        .catch((e) => {
+            console.log(`[youtube] ${src}: ${e.message}`);
+            send(res, 502, 'YouTube no dio la señal');
+        });
 }
 
 // Cabeceras de un navegador cargando la página dentro de un iframe. Algunas
@@ -780,6 +797,14 @@ const server = http.createServer((req, res) => {
         return getStreams(loadM3u)
             .then((data) => send(res, 200, JSON.stringify(data), { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=30' }))
             .catch(() => json(res, 200, { updatedAt: Date.now(), channels: {}, sources: {} }));
+    if (url.pathname === '/youtube.m3u8') return handleYouTube(req, res, url);
+    const yp = url.pathname.match(/^\/yt\/p\/([\w-]+)\.m3u8$/);
+    if (yp)
+        return getYouTubePlaylist(yp[1])
+            .then((text) => (text ? send(res, 200, text, HLS_HEADERS) : send(res, 404, '')))
+            .catch((e) => send(res, e.status === 403 || e.status === 404 ? e.status : 502, ''));
+    const ys = url.pathname.match(/^\/yt\/s\/([\w-]+)\.ts$/);
+    if (ys) return pipeYouTubeSegment(ys[1], req, res);
     const tw = url.pathname.match(/^\/twitch\/(\w{2,25})\.m3u8$/);
     if (tw) return handleTwitch(req, res, tw[1]).catch(() => send(res, 502, ''));
     if (m) return handleFile(req, res, m[1], m[2]);

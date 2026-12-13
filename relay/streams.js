@@ -202,6 +202,19 @@ async function ensure(list) {
     await Promise.all(jobs);
 }
 
+/**
+ * Video en vivo del canal de YouTube (handle como lo da parseStreamUrl), o
+ * null si no está transmitiendo. Usa lo consultado para /streams si es reciente.
+ */
+export async function youtubeLive(handle) {
+    const key = `youtube:${handle}`;
+    if (!fresh(key, YT_TTL_MS) || !cache.get(key)?.data) {
+        const data = await fetchYouTube(handle);
+        cache.set(key, { at: Date.now(), data });
+    }
+    return cache.get(key).data.videoId || null;
+}
+
 // ── Armado ──
 
 let state = { updatedAt: 0, channels: {}, sources: {} };

@@ -74,7 +74,7 @@ export default function useStreamRecovery({
         else if (mixed && relayAvailable()) engine = 'relay';
         else if (engineOverride?.url === source.url) engine = engineOverride.engine;
         else if (probed?.needsRelay && relayAvailable()) engine = 'relay';
-        else if (pref && (pref !== 'relay' || relayAvailable())) engine = pref;
+        else if (pref && pref !== 'web' && (pref !== 'relay' || relayAvailable())) engine = pref;
         else engine = defaultEngine;
     }
     const relayVideo =
@@ -285,6 +285,15 @@ export default function useStreamRecovery({
                 return;
             }
 
+            // 1b) YouTube por HLS no funcionó (y no es que no esté en vivo, 404):
+            //     su reproductor embebido, que elige la calidad solo
+            if (src.webFallback && src.page && eng !== 'web' && info.code !== 404) {
+                attempts.current = 0;
+                setStatus('reconnecting');
+                schedule(150, () => setEngineOverride({ url: src.url, engine: 'web' }));
+                return;
+            }
+
             // 2) El servidor responde pero el navegador no se lleva bien con
             //    la señal → la misma opción por la retransmisión
             if (canRelay && (!info.dead || flapping)) {
@@ -327,7 +336,7 @@ export default function useStreamRecovery({
             if (!ch || !src || p || pr || retryTimer.current) return;
             const st = statusRef.current;
             if (st === 'failed') return;
-            if (st === 'playing' && src.type === 'web') return;
+            if (st === 'playing' && live.current.engine === 'web') return;
             const elapsed = Date.now() - lastProgressAt.current;
             const slow = live.current.slowMode;
             const limit =

@@ -37,11 +37,40 @@ export function isYouTubeLivePage(raw) {
     }
 }
 
-/** La opción tal como se reproduce: Twitch pasa a HLS por el relay. `page` = la URL original. */
+/** ¿Es un directo o video de YouTube que el relay puede dar en HLS? */
+export function isYouTubeSource(raw) {
+    try {
+        const u = new URL(raw);
+        const host = u.hostname.replace(/^(www|m)\./, '');
+        if (host === 'youtu.be') return u.pathname.length > 1;
+        if (host !== 'youtube.com') return false;
+        return isYouTubeLivePage(raw) || (u.pathname === '/watch' && !!u.searchParams.get('v')) || /^\/(live|embed)\/[\w-]{11}/.test(u.pathname);
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * La opción tal como se reproduce. `page` = la URL original.
+ *  - Twitch pasa a HLS por el relay.
+ *  - YouTube también (/youtube.m3u8, a la máxima calidad: su reproductor
+ *    embebido elige la calidad solo y no deja subirla). Si el relay no
+ *    consigue la señal, se vuelve al embebido (`webFallback`).
+ */
 export function playableSource(src) {
-    const login = src.type === 'web' ? twitchLogin(src.url) : null;
-    if (!login) return src;
-    return { ...src, url: `${RELAY_URL}/twitch/${login}.m3u8`, type: 'stream', page: src.url };
+    if (src.type !== 'web') return src;
+    const login = twitchLogin(src.url);
+    if (login) return { ...src, url: `${RELAY_URL}/twitch/${login}.m3u8`, type: 'stream', page: src.url };
+    if (isYouTubeSource(src.url))
+        return {
+            ...src,
+            url: `${RELAY_URL}/youtube.m3u8?src=${encodeURIComponent(src.url)}`,
+            type: 'stream',
+            page: src.url,
+            webFallback: true,
+            maxQuality: true,
+        };
+    return src;
 }
 
 /** Estado de los streamers en el relay: { updatedAt, channels, sources } o null. */

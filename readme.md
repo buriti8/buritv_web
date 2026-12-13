@@ -86,8 +86,15 @@ YouTube; no hay que configurar nada aparte.
   segmentos los baja la web directo de Twitch). Se pide como reproductor
   `embed` (el del embebido oficial), que no trae el anuncio inicial; los
   anuncios a mitad de la transmisión pueden seguir apareciendo.
-- **YouTube**: los enlaces a `/@canal/live` no se pueden embeber; la web los
-  cambia por el video que está en vivo en ese momento. Si el canal no está
-  transmitiendo, pasa a la siguiente opción.
+- **YouTube** no se embebe: su reproductor elige la calidad solo (según el
+  tamaño del iframe) y no deja subirla. Se reproduce por HLS con
+  `/youtube.m3u8?src=<url de la M3U>`, arrancando en la calidad más alta que
+  dé YouTube (hasta 1080p). El relay pide la señal como la app de Android (o,
+  si se niega, como visionOS) y pasa las listas y los segmentos por
+  `/yt/p/…` y `/yt/s/…`, porque van atados a la IP del relay y YouTube no
+  permite pedirlos desde otra página (`relay/youtube.js`). Los enlaces a
+  `/@canal/live` se cambian por el video en vivo del momento. Si el canal no
+  está transmitiendo, pasa a la siguiente opción; si YouTube no da la señal
+  HLS, se vuelve a su reproductor embebido.
 - **Kick** sigue embebido (`player.kick.com`); solo se le consulta el estado.
 

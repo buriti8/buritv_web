@@ -101,12 +101,15 @@ export default function Player({
                 })
                 .catch(() => report('error', { detail: 'no se pudo cargar mpegts.js' }));
         } else if (Hls.isSupported()) {
+            // YouTube: sin tope por el tamaño del reproductor y arrancando en la
+            // calidad más alta (si la conexión no da, el ABR baja solo)
+            const maxQuality = !!source.maxQuality;
             hls = new Hls({
                 backBufferLength: 0,
                 liveSyncDurationCount: slowMode ? 6 : 3,
                 maxBufferLength: slowMode ? 60 : 30,
                 maxMaxBufferLength: slowMode ? 90 : 60,
-                capLevelToPlayerSize: true,
+                capLevelToPlayerSize: !maxQuality,
                 // Arrancar suponiendo buena conexión (por defecto 500 kbps: empezaba
                 // en la peor calidad y tardaba en subir). Si no da, el ABR baja solo.
                 abrEwmaDefaultEstimate: slowMode ? 1000000 : 5000000,
@@ -118,6 +121,7 @@ export default function Player({
             hls.on(Hls.Events.MANIFEST_PARSED, () => {
                 const cap = cb.current.maxBitRate;
                 if (cap) applyCap(hls, cap);
+                else if (maxQuality && hls.levels.length) hls.startLevel = topLevel(hls.levels);
                 force((n) => n + 1);
             });
             const loadRatios = [];
@@ -159,6 +163,7 @@ export default function Player({
                     const manifest = /manifest/i.test(data.details);
                     report('error', {
                         dead: manifest && isDeadHttp(code),
+                        code: manifest ? code : undefined,
                         detail: `${data.details} ${code}`,
                     });
                     return;
@@ -278,7 +283,7 @@ export default function Player({
             {engine === 'web' && (
                 <WebEmbed
                     key={`${source.url}-${playerKey}`}
-                    url={source.url}
+                    url={source.page || source.url}
                     muted={muted}
                     volume={volume}
                     onAutoplayBlocked={() => cb.current.onAutoplayBlocked?.()}
@@ -289,6 +294,18 @@ export default function Player({
             )}
         </>
     );
+}
+
+/** Índice de la calidad más alta (más resolución; a igual resolución, más bitrate). */
+function topLevel(levels) {
+    let best = 0;
+    levels.forEach((l, i) => {
+        const b = levels[best];
+        const px = (l.width || 0) * (l.height || 0);
+        const bpx = (b.width || 0) * (b.height || 0);
+        if (px > bpx || (px === bpx && l.bitrate > b.bitrate)) best = i;
+    });
+    return best;
 }
 
 /** Tope de calidad: el nivel más alto que no pase de `cap` bits/s (0 = sin tope). */
